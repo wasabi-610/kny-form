@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>柱的信念｜作答入口（可重複作答）</title>
+
+<style>
+  :root{ --bg:#2f2f2f; --red:#d22e2e; --ink:#ececec; }
+  html,body{
+    height:100%; margin:0;
+    background:#111;
+    font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;
+  }
+  .stage{
+    min-height:100svh;
+    display:grid; place-items:center;
+    background:radial-gradient(900px 420px at 50% 20%, rgba(210,46,46,.18), transparent 60%), var(--bg);
+  }
+  .card{
+    width:min(560px,92vw);
+    background:#1b1b1b;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:16px;
+    padding:22px;
+    color:#eee;
+    box-shadow:0 30px 80px rgba(0,0,0,.45);
+  }
+  .title{
+    color:var(--red); font-weight:800;
+    text-align:center; margin-bottom:12px;
+  }
+  .row{ margin:12px 0; display:grid; gap:8px; }
+  input{
+    padding:12px; border-radius:12px;
+    background:#101010; border:1px solid rgba(255,255,255,.18);
+    color:#eee; font-size:16px;
+  }
+  button{
+    width:100%; padding:12px;
+    background:var(--red); border:1px solid #b82525;
+    color:#fff; font-weight:800;
+    border-radius:12px; cursor:pointer;
+  }
+  .hint{ font-size:12px; opacity:.8; margin-top:8px; }
+  .ok{ color:#a6ffbf; margin-top:12px; }
+  .err{ color:#ffb3b3; margin-top:12px; }
+  .muted{ opacity:.6; }
+</style>
+</head>
+
+<body>
+<div class="stage">
+  <div class="card">
+    <h1 class="title">柱的信念｜作答入口</h1>
+
+    <div class="row">
+      <label>隊名</label>
+      <input id="team" placeholder="例如：火之呼吸小隊">
+    </div>
+
+    <div class="row">
+      <label>答案</label>
+      <input id="answer" placeholder="請輸入你的答案">
+    </div>
+
+    <button id="send">送出</button>
+
+    <div id="msg" class="hint">
+      可重複送出不同答案，成功後 1 秒可再試一次。
+    </div>
+  </div>
+</div>
+
+<script>
+// ⚠️ 修改為你部署後的 Apps Script Web App URL
+const POST_URL = "https://script.google.com/macros/s/AKfycbzDkI9oGXO1ka60Ee9JVQBV6yPIWJEGbhw6GaautwCznUmD9gNhGoEHoCinYmSm-cOI/exec";
+
+const $ = s => document.querySelector(s);
+let busy = false, lastSent = 0;
+
+function allow(){ return (Date.now() - lastSent) > 1000; }
+
+$('#send').onclick = () => {
+  if (busy || !allow()) return;
+
+  const team   = $('#team').value.trim();
+  const answer = $('#answer').value.trim();
+  const msg    = $('#msg');
+
+  if (!team || !answer) {
+    msg.className = 'err';
+    msg.textContent = '請輸入隊名與答案。';
+    return;
+  }
+
+  busy = true;
+  $('#send').classList.add('muted');
+
+  const form = new FormData();
+  form.append('team', team);
+  form.append('answer', answer);
+
+  fetch(POST_URL, { method:'POST', body:form })
+    .then(r => r.json())
+    .then(d => {
+      if (d.ok) {
+        msg.className = 'ok';
+        msg.textContent = '✅ 已送出！你可以繼續嘗試下一個答案。';
+        $('#answer').value = '';
+        lastSent = Date.now();
+      } else {
+        msg.className = 'err';
+        msg.textContent = '送出失敗：' + (d.msg || '請稍後再試');
+      }
+    })
+    .catch(() => {
+      msg.className = 'err';
+      msg.textContent = '網路或權限錯誤。';
+    })
+    .finally(() => {
+      busy = false;
+      $('#send').classList.remove('muted');
+    });
+};
+</script>
+
+</body>
+</html>
